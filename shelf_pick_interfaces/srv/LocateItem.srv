@@ -1,0 +1,7 @@
+# Ask the perception node where an item is.
+string item
+---
+bool found
+string message                         # why not found, or detection info
+float32 confidence                     # detector score 0..1
+geometry_msgs/PointStamped position    # estimated item centre (frame "world")

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MoveIt semantic description - the official UR SRDF (groups, named poses,
+  allowed arm self-contacts) plus rules for our gripper.
+
+  Which gripper/arm pairs to ignore was decided by checking 3000 random arm
+  poses with the real UR5e collision meshes - the gripper always touches
+  wrist_3 (it is bolted to it) and never touches wrist_1 or wrist_2.
+  All other pairs (forearm, upper arm, shoulder, base) stay checked.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+  <xacro:arg name="name" default="ur"/>
+  <xacro:include filename="$(find ur_moveit_config)/srdf/ur_macro.srdf.xacro"/>
+  <xacro:ur_srdf/>
+
+  <group name="gripper">
+    <link name="gripper_base"/>
+    <link name="gripper_left_finger"/>
+    <link name="gripper_right_finger"/>
+    <joint name="gripper_left_finger_joint"/>
+    <joint name="gripper_right_finger_joint"/>
+  </group>
+  <end_effector name="parallel_gripper" parent_link="tool0" group="gripper" parent_group="ur_manipulator"/>
+
+  <disable_collisions link1="gripper_base" link2="wrist_3_link" reason="Adjacent"/>
+  <disable_collisions link1="gripper_base" link2="wrist_2_link" reason="Never"/>
+  <disable_collisions link1="gripper_base" link2="wrist_1_link" reason="Never"/>
+  <disable_collisions link1="gripper_base" link2="gripper_left_finger" reason="Adjacent"/>
+  <disable_collisions link1="gripper_base" link2="gripper_right_finger" reason="Adjacent"/>
+  <disable_collisions link1="gripper_left_finger" link2="gripper_right_finger" reason="Never"/>
+  <disable_collisions link1="gripper_left_finger" link2="wrist_3_link" reason="Never"/>
+  <disable_collisions link1="gripper_right_finger" link2="wrist_3_link" reason="Never"/>
+  <disable_collisions link1="gripper_left_finger" link2="wrist_2_link" reason="Never"/>
+  <disable_collisions link1="gripper_right_finger" link2="wrist_2_link" reason="Never"/>
+  <disable_collisions link1="gripper_left_finger" link2="wrist_1_link" reason="Never"/>
+  <disable_collisions link1="gripper_right_finger" link2="wrist_1_link" reason="Never"/>
+</robot>

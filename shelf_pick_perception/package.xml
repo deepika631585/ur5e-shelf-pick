@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>shelf_pick_perception</name>
+  <version>0.1.0</version>
+  <description>Item detection for the shelf cell: Gazebo dataset collection, CPU training of a torchvision detector, evaluation, and the /locate_item service.</description>
+  <maintainer email="deepika631585@users.noreply.github.com">deepika631585</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-pil</exec_depend>
+  <exec_depend>shelf_pick_interfaces</exec_depend>
+  <exec_depend>shelf_pick_description</exec_depend>
+  <exec_depend>shelf_pick_motion</exec_depend>
+  <!-- PyTorch + torchvision are installed with pip (CPU wheels), see README -->
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

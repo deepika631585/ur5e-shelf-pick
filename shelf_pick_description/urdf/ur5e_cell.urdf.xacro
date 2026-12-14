@@ -1,0 +1,129 @@
+<?xml version="1.0"?>
+<!--
+  UR5e + our parallel gripper, for Gazebo Harmonic.
+
+  This mirrors the official ur_simulation_gz/urdf/ur_gz.urdf.xacro (same
+  arguments, same arm macro, same gz_ros2_control setup) and adds -
+    * the gripper on tool0
+    * Gazebo systems for the gripper -
+        - JointPositionController x2  (finger position commands)
+        - JointStatePublisher         (finger joint states -> /joint_states)
+        - DetachableJoint per item    (holds a grasped item firmly)
+  It is passed to the official ur_sim_control.launch.py as description_file.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+  <xacro:arg name="name" default="ur"/>
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  <xacro:include filename="$(find ur_simulation_gz)/urdf/ur_gz.ros2_control.xacro"/>
+  <xacro:include filename="$(find shelf_pick_description)/urdf/parallel_gripper.xacro"/>
+
+  <!-- same arguments as ur_gz.urdf.xacro, so ur_sim_control can call us -->
+  <xacro:arg name="ur_type" default="ur5e"/>
+  <xacro:arg name="tf_prefix" default=""/>
+  <xacro:arg name="joint_limit_params" default="$(find ur_description)/config/$(arg ur_type)/joint_limits.yaml"/>
+  <xacro:arg name="kinematics_params" default="$(find ur_description)/config/$(arg ur_type)/default_kinematics.yaml"/>
+  <xacro:arg name="physical_params" default="$(find ur_description)/config/$(arg ur_type)/physical_parameters.yaml"/>
+  <xacro:arg name="visual_params" default="$(find ur_description)/config/$(arg ur_type)/visual_parameters.yaml"/>
+  <xacro:arg name="transmission_hw_interface" default=""/>
+  <xacro:arg name="safety_limits" default="false"/>
+  <xacro:arg name="safety_pos_margin" default="0.15"/>
+  <xacro:arg name="safety_k_position" default="20"/>
+  <xacro:arg name="simulation_controllers" default=""/>
+  <xacro:arg name="ros_namespace" default=""/>
+  <xacro:arg name="scene_file" default="$(find shelf_pick_description)/config/scene.yaml"/>
+
+  <link name="world"/>
+  <link name="ground_plane">
+    <visual>
+      <geometry><box size="5 5 0"/></geometry>
+      <material name="ground_white"><color rgba="1 1 1 0.5"/></material>
+    </visual>
+    <collision><geometry><box size="5 5 0"/></geometry></collision>
+  </link>
+  <joint name="ground_plane_joint" type="fixed">
+    <origin xyz="0 0 -0.01" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="ground_plane"/>
+  </joint>
+
+  <xacro:ur_robot
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    parent="world"
+    joint_limits_parameters_file="$(arg joint_limit_params)"
+    kinematics_parameters_file="$(arg kinematics_params)"
+    physical_parameters_file="$(arg physical_params)"
+    visual_parameters_file="$(arg visual_params)"
+    safety_limits="$(arg safety_limits)"
+    safety_pos_margin="$(arg safety_pos_margin)"
+    safety_k_position="$(arg safety_k_position)"
+    force_abs_paths="true">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:ur_robot>
+
+  <xacro:parallel_gripper parent="$(arg tf_prefix)tool0"/>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg simulation_controllers)</parameters>
+      <ros><namespace>$(arg ros_namespace)</namespace></ros>
+    </plugin>
+  </gazebo>
+
+  <xacro:ur_ros2_control
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    transmission_hw_interface="$(arg transmission_hw_interface)"/>
+
+  <!-- ===== Gazebo systems for the gripper ===== -->
+  <xacro:macro name="finger_controller" params="side">
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>gripper_${side}_finger_joint</joint_name>
+        <topic>/gripper/${side}_finger/cmd_pos</topic>
+        <p_gain>300</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>10</d_gain>
+        <cmd_max>30</cmd_max>
+        <cmd_min>-30</cmd_min>
+        <initial_position>0.06</initial_position>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:finger_controller side="left"/>
+  <xacro:finger_controller side="right"/>
+
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <joint_name>gripper_left_finger_joint</joint_name>
+      <joint_name>gripper_right_finger_joint</joint_name>
+      <topic>/gripper/joint_states</topic>
+    </plugin>
+  </gazebo>
+
+  <!-- One DetachableJoint per item listed in scene.yaml.
+       Note - Gazebo attaches these automatically at start-up; the
+       gripper_init node detaches all items right after the launch.
+       Gazebo merges links joined by fixed joints, so the gripper body is
+       part of wrist_3_link inside Gazebo. -->
+  <xacro:macro name="item_holders" params="items">
+    <xacro:if value="${len(items) > 0}">
+      <gazebo>
+        <plugin filename="gz-sim-detachable-joint-system"
+                name="gz::sim::systems::DetachableJoint">
+          <parent_link>$(arg tf_prefix)wrist_3_link</parent_link>
+          <child_model>${items[0]['name']}</child_model>
+          <child_link>link</child_link>
+          <attach_topic>/gripper/${items[0]['name']}/attach</attach_topic>
+          <detach_topic>/gripper/${items[0]['name']}/detach</detach_topic>
+          <output_topic>/gripper/${items[0]['name']}/state</output_topic>
+          <suppress_child_warning>true</suppress_child_warning>
+        </plugin>
+      </gazebo>
+      <xacro:item_holders items="${items[1:]}"/>
+    </xacro:if>
+  </xacro:macro>
+  <xacro:item_holders items="${xacro.load_yaml('$(arg scene_file)')['items']}"/>
+</robot>

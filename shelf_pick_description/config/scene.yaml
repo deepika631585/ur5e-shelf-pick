@@ -1,0 +1,95 @@
+# Single source of truth for the cell layout.
+#
+# Both the Gazebo world (worlds/shelf_world.sdf, made by generate_world.py)
+# and the MoveIt collision scene (shelf_pick_motion/scene_publisher.py) are
+# built from this file, so the shelf the robot "sees" in MoveIt is always the
+# same shelf that exists in Gazebo.
+#
+# Units: metres, kilograms. Frame: "world". The UR5e base sits at the origin
+# (0, 0, 0). +x points from the robot towards the shelf, +z points up.
+
+frame_id: world
+
+shelf:
+  name: retail_shelf
+  front_x: 0.55          # x of the open front face of the shelf
+  depth: 0.30            # front-to-back size (x)
+  width: 0.90            # left-to-right size (y), centred on y = 0
+  board_thickness: 0.02
+  panel_thickness: 0.02
+  # z of the TOP surface of each horizontal board, bottom to top.
+  # The last value is the roof.
+  board_tops: [0.08, 0.30, 0.62, 0.94]
+  color: [0.78, 0.62, 0.42]        # light wood
+  label_color: [0.95, 0.85, 0.20]  # yellow price-label strip on board fronts
+
+drop_area:
+  # A delivery tray on a table at shelf height, to the robot's left (+y).
+  # Items are PLACED upright in separate slots (gently, like glass), not dropped.
+  name: delivery_tray
+  center: [0.24, 0.60]      # (x, y) of the table
+  size: [0.46, 0.26]        # table / tray size (x, y)
+  top_z: 0.30               # tray surface height
+  lip_height: 0.025         # low rim, the gripper places over it
+  lip_thickness: 0.01
+  color: [0.15, 0.45, 0.85]
+  stand_color: [0.35, 0.35, 0.38]
+  # One slot per item, 22 cm apart so placed items never touch.
+  slots: [[0.12, 0.60], [0.34, 0.60]]
+
+camera:
+  # Fixed RGB-D camera behind and to the right of the robot, looking into
+  # the shelf. Placement chosen by ray-casting: it sees all test spots on
+  # both shelf levels while the arm is parked (READY_TRAY or HOME pose).
+  name: shelf_camera
+  position: [-0.30, -0.35, 1.20]
+  look_at: [0.70, 0.0, 0.47]
+  width: 640
+  height: 480
+  hfov: 1.047            # rad (60 deg)
+  update_rate: 10        # Hz
+  near: 0.1
+  far: 4.0
+  frame: camera_optical_frame   # ROS optical frame (z forward, x right, y down)
+
+items:
+  # 'board' is the index into shelf.board_tops the item stands on.
+  # 'y' is its left-right position; it stands 'inset' metres behind the front.
+  - name: cola_can
+    aliases: ["cola", "red can", "red cylinder", "can"]
+    shape: cylinder
+    radius: 0.033
+    height: 0.122
+    mass: 0.35
+    board: 1
+    y: 0.18
+    inset: 0.12
+    color: [0.80, 0.05, 0.05]
+  - name: snack_box
+    aliases: ["snacks", "yellow box", "box"]
+    shape: box
+    size: [0.05, 0.09, 0.15]   # (depth x, width y, height z)
+    mass: 0.20
+    board: 2
+    y: -0.18
+    inset: 0.12
+    color: [0.95, 0.75, 0.10]
+
+grasp:
+  # Distance along the tool axis from the UR flange (tool0) to the point
+  # between the gripper fingertips (gripper_tcp in urdf/parallel_gripper.xacro).
+  tcp_offset: 0.26
+  pre_grasp_back_off: 0.10     # pre-grasp: this much further back (-x)
+  lift_height: 0.03            # lift after closing, before backing out
+  # After lifting, back straight out until the fingertip point is this far
+  # in front of the shelf face, so the item is fully outside the shelf
+  # before the arm swings to the bin (a can only partly out hit the shelf
+  # edge in the first gripper test).
+  retreat_before_front: 0.07
+  # Placing
+  place_clearance: 0.005       # item bottom this far above the tray when released (5 mm drop)
+  place_approach_height: 0.08  # come down to the slot from this much higher
+  place_retreat: 0.12          # after opening, slide the hand straight back this far
+  place_speed: 0.1             # slow straight-line moves while placing (0..1)
+  place_exit_lift: 0.15        # after sliding out, lift the open hand straight up this far before turning away
+  placed_item_margin: 0.01     # extra margin around placed items in MoveIt's planning scene

@@ -1,0 +1,104 @@
+<?xml version="1.0"?>
+<!--
+  Simple 2-finger parallel gripper for the UR5e (our own design).
+
+  Frame - attached to tool0 with no offset, so z points out of the flange
+  (approach direction), y is the finger travel direction.
+
+    flange |=adapter=|==palm==|=================fingers=====|
+    z -     0        0.05     0.11                          0.28
+                                                     TCP at 0.26 (between fingertips)
+
+  Each finger slides on a prismatic joint -
+    0.00 = closed (inner faces 1 cm apart), 0.06 = open (13 cm apart).
+  Collision shapes are simple boxes so Gazebo physics stays fast on a laptop.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+             iyy="${m*(x*x+z*z)/12}" iyz="0" izz="${m*(x*x+y*y)/12}"/>
+  </xacro:macro>
+
+  <xacro:macro name="parallel_gripper" params="parent prefix:=gripper_">
+
+    <joint name="${prefix}mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}base"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${prefix}base">
+      <visual>
+        <origin xyz="0 0 0.025"/>
+        <geometry><cylinder radius="0.04" length="0.05"/></geometry>
+        <material name="gripper_dark"><color rgba="0.15 0.15 0.15 1"/></material>
+      </visual>
+      <visual>
+        <origin xyz="0 0 0.08"/>
+        <geometry><box size="0.05 0.16 0.06"/></geometry>
+        <material name="gripper_grey"><color rgba="0.55 0.57 0.6 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.025"/>
+        <geometry><box size="0.08 0.08 0.05"/></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0 0 0.08"/>
+        <geometry><box size="0.05 0.16 0.06"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0.06"/>
+        <mass value="0.6"/>
+        <xacro:box_inertia m="0.6" x="0.06" y="0.16" z="0.11"/>
+      </inertial>
+    </link>
+
+    <xacro:macro name="finger" params="side sign">
+      <joint name="${prefix}${side}_finger_joint" type="prismatic">
+        <parent link="${prefix}base"/>
+        <child link="${prefix}${side}_finger"/>
+        <!-- at 0 the finger's inner face is 5 mm from the centre line -->
+        <origin xyz="0 ${sign*0.0125} 0.195" rpy="0 0 0"/>
+        <axis xyz="0 ${sign} 0"/>
+        <limit lower="0.0" upper="0.06" effort="40" velocity="0.2"/>
+        <dynamics damping="2.0" friction="0.0"/>
+      </joint>
+      <link name="${prefix}${side}_finger">
+        <visual>
+          <geometry><box size="0.03 0.015 0.17"/></geometry>
+          <material name="gripper_dark"/>
+        </visual>
+        <!-- rubber pad on the inner face (visual only) -->
+        <visual>
+          <origin xyz="0 ${-sign*0.008} 0.06"/>
+          <geometry><box size="0.03 0.002 0.05"/></geometry>
+          <material name="gripper_pad"><color rgba="0.9 0.35 0.05 1"/></material>
+        </visual>
+        <collision>
+          <geometry><box size="0.03 0.015 0.17"/></geometry>
+        </collision>
+        <inertial>
+          <mass value="0.05"/>
+          <xacro:box_inertia m="0.05" x="0.03" y="0.015" z="0.17"/>
+        </inertial>
+      </link>
+      <gazebo reference="${prefix}${side}_finger">
+        <mu1>1.5</mu1>
+        <mu2>1.5</mu2>
+      </gazebo>
+    </xacro:macro>
+
+    <xacro:finger side="left" sign="1"/>
+    <xacro:finger side="right" sign="-1"/>
+
+    <!-- point between the fingertips, for visualisation and debugging -->
+    <joint name="${prefix}tcp_joint" type="fixed">
+      <parent link="${prefix}base"/>
+      <child link="${prefix}tcp"/>
+      <origin xyz="0 0 0.26" rpy="0 0 0"/>
+    </joint>
+    <link name="${prefix}tcp"/>
+
+  </xacro:macro>
+</robot>

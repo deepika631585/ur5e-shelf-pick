@@ -1,0 +1,15 @@
+# colcon build output
+build/
+install/
+log/
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# datasets are regenerated with collect_dataset, not committed
+data/
+runs/
+# model files: only the final model in models/ is committed
+*.pt
+!models/detector_v2.pt
