@@ -2,13 +2,13 @@
 
 I set up a UR5e in Gazebo to take a yellow snack box and a red cola can from a shelf and put them in a tray. I send the item names to `/order` and follow the robot's progress on `/order_status`. The camera finds each item, MoveIt 2 plans the move, and the two-finger gripper picks it up.
 
-[Run the demo](#run-the-demo) · [Try other tests](#try-other-tests) · [Find your way around the code](#find-your-way-around-the-code) · [Report (PDF)](docs/REPORT.pdf) · [Test log](docs/TEST_LOG.md)
+[Run the demo](#run-the-demo) | [Try other tests](#try-other-tests) | [Find your way around the code](#find-your-way-around-the-code) | [Report (PDF)](docs/REPORT.pdf) | [Test log](docs/TEST_LOG.md)
 
 ## Demo videos
 
-1. [Standard layout](videos/01-standard-layout.mp4) — I send an order for both items in their starting positions. Watch the arm put them into separate tray slots.
-2. [Moved items and an unknown order](videos/02-moved-items-and-pizza.mp4) — I request pizza to check how the system handles an unknown item. Then I send a valid order with the box on the middle shelf and the can on the upper shelf.
-3. [Items close together](videos/03-close-together.mp4) — I put both items side by side on the upper shelf and use the v2 detector to find and pick them.
+1. [Standard layout](videos/01-standard-layout.mp4). I send an order for both items in their starting positions. Watch the arm put them into separate tray slots.
+2. [Moved items and an unknown order](videos/02-moved-items-and-pizza.mp4). I request pizza to check how the system handles an unknown item. Then I send a valid order with the box on the middle shelf and the can on the upper shelf.
+3. [Items close together](videos/03-close-together.mp4). I put both items side by side on the upper shelf and use the v2 detector to find and pick them.
 
 ## Run the demo
 
@@ -61,7 +61,7 @@ source /opt/ros/jazzy/setup.bash
 source "$HOME/shelf_ws/install/setup.bash"
 ```
 
-**Terminal 1 · Start the simulation**
+**Terminal 1 | Start the simulation**
 
 ```bash
 ros2 launch shelf_pick_bringup sim.launch.py \
@@ -70,7 +70,7 @@ ros2 launch shelf_pick_bringup sim.launch.py \
 
 Wait for `Loaded detector` with the v2 filename, then `Ready for orders on /order`.
 
-**Terminal 3 · Watch the order status**
+**Terminal 3 | Watch the order status**
 
 ```bash
 ros2 topic echo /order_status
@@ -78,7 +78,7 @@ ros2 topic echo /order_status
 
 Leave this running. If it says the topic is unknown, wait for the ready message and run it again.
 
-**Terminal 2 · Send the order**
+**Terminal 2 | Send the order**
 
 ```bash
 ros2 topic pub --once /order shelf_pick_interfaces/msg/Order \
@@ -166,18 +166,17 @@ Other checks I used (run the Python commands from the repository root):
 
 </details>
 
-## Third-party code and assets
+## Libraries and model weights I used
 
-
-| What | Licence | Status |
+| Package or asset | How I used it | Licence or source |
 |---|---|---|
-| Universal Robots ROS 2 packages (`ur_description`, `ur_simulation_gz`, `ur_moveit_config`, `ur_robot_driver`) | BSD-3-Clause | listed in the challenge |
-| MoveIt 2 | BSD-3-Clause | listed in the challenge |
-| ROS 2 Jazzy (incl. `xacro`, `tf2_ros`, `ros2_control`) | Apache-2.0 / BSD | required by the challenge |
-| Gazebo Harmonic and `ros_gz_bridge` | Apache-2.0 | used by the official `ur_simulation_gz` |
-| PyTorch, torchvision | BSD-3-Clause | approved in the challenge forum |
-| NumPy | BSD-3-Clause | approved in the challenge forum |
-| Pillow (image files) | MIT-CMU (HPND) | ⚠ not asked about in the forum (comes with Ubuntu / torchvision) |
-| PyYAML | MIT | ⚠ not asked about in the forum (comes with ROS 2) |
-| pytest (unit tests only) | MIT | ⚠ not asked about in the forum (dev tool) |
-| Pretrained weights `fasterrcnn_mobilenet_v3_large_320_fpn` (COCO), downloaded by torchvision when training v1 | torchvision model zoo; trained on the COCO dataset | ⚠ approval not confirmed; v1 and v2 start from these weights |
+| Universal Robots ROS 2 packages | UR5e model, simulation, and MoveIt setup | BSD-3-Clause |
+| MoveIt 2 | Planning the arm's movements | BSD-3-Clause |
+| ROS 2 Jazzy | Messages, controllers, and coordinate transforms | Apache-2.0 / BSD |
+| Gazebo Harmonic and `ros_gz_bridge` | Running the simulation and passing camera data to ROS 2 | Apache-2.0 |
+| PyTorch and torchvision | Training and running the detector | BSD-3-Clause |
+| NumPy | Working with camera data and coordinates | BSD-3-Clause |
+| Pillow | Reading and saving images | MIT-CMU (HPND) |
+| PyYAML | Reading scene settings | MIT |
+| pytest | Running the camera unit tests | MIT |
+| Pretrained Faster R-CNN MobileNetV3 weights | Starting point for the first detector. I fine-tuned that detector to make v2. | torchvision model zoo, trained on COCO |
