@@ -6,9 +6,9 @@ I set up a UR5e in Gazebo to take a yellow snack box and a red cola can from a s
 
 ## Demo videos
 
-1. [Standard layout](videos/01-standard-layout.mp4). I send an order for both items in their starting positions. Watch the arm put them into separate tray slots.
-2. [Moved items and an unknown order](videos/02-moved-items-and-pizza.mp4). I request pizza to check how the system handles an unknown item. Then I send a valid order with the box on the middle shelf and the can on the upper shelf.
-3. [Items close together](videos/03-close-together.mp4). I put both items side by side on the upper shelf and use the v2 detector to find and pick them.
+1. [Standard layout](https://github.com/deepika631585/ur5e-shelf-pick/releases/download/v1.0/01-standard-layout.mp4). I send an order for both items in their starting positions.
+2. [Moved items and an unknown order](https://github.com/deepika631585/ur5e-shelf-pick/releases/download/v1.0/02-moved-items-and-pizza.mp4). I test an unknown `pizza` order, then send a valid order with the items moved.
+3. [Items close together](https://github.com/deepika631585/ur5e-shelf-pick/releases/download/v1.0/03-close-together.mp4). I test both items side by side on the upper shelf.
 
 ## Run the demo
 
